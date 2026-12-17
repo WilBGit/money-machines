@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gmc_feed_linter import FeedInputError, lint_feed, valid_gtin  # noqa: E402
+from gmc_feed_linter import FeedInputError, lint_feed, main, valid_gtin  # noqa: E402
 
 
 HEADERS = [
@@ -123,6 +123,47 @@ class FeedLinterTests(unittest.TestCase):
     def test_missing_file_is_an_input_error(self) -> None:
         with self.assertRaises(FeedInputError):
             lint_feed(Path(self.temp_dir.name) / "does-not-exist.csv")
+
+
+    def test_empty_feed_fails_closed(self):
+        path = Path(self.temp_dir.name) / "empty.csv"
+        path.write_text(",".join(HEADERS) + "\n", encoding="utf-8")
+
+        report = lint_feed(path)
+
+        self.assertEqual(report["status"], "fail")
+        self.assertIn("empty_feed", {issue["code"] for issue in report["issues"]})
+
+    def test_invalid_currency_code_fails_closed(self):
+        row = dict(self.base_row)
+        row["price"] = "24.00 ZZZ"
+        path = write_feed(self.temp_dir.name, "invalid-currency.csv", [row])
+
+        report = lint_feed(path)
+        codes = {issue["code"] for issue in report["issues"]}
+
+        self.assertEqual(report["status"], "fail")
+        self.assertIn("invalid_currency", codes)
+
+    def test_malformed_url_is_reported_not_raised(self):
+        row = dict(self.base_row)
+        row["link"] = "http://["
+        path = write_feed(self.temp_dir.name, "malformed-url.csv", [row])
+
+        report = lint_feed(path)
+        codes = {issue["code"] for issue in report["issues"]}
+
+        self.assertEqual(report["status"], "fail")
+        self.assertIn("invalid_url", codes)
+
+    def test_output_path_cannot_overwrite_input(self):
+        path = write_feed(self.temp_dir.name, "same.csv", [self.base_row])
+        original = path.read_bytes()
+
+        exit_code = main([str(path), "--output", str(path), "--format", "json"])
+
+        self.assertEqual(exit_code, 2)
+        self.assertEqual(path.read_bytes(), original)
 
 
 if __name__ == "__main__":

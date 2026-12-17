@@ -34,6 +34,26 @@ REQUIRED_ALTERNATIVES: Sequence[Tuple[str, ...]] = (
 ALLOWED_AVAILABILITY = {"in_stock", "out_of_stock", "preorder", "backorder"}
 ALLOWED_CONDITION = {"new", "refurbished", "used"}
 PLACEHOLDER_BRANDS = {"n/a", "generic", "no brand", "does not exist"}
+ISO_4217_CURRENCY_CODES = {
+    "AED", "AFN", "ALL", "AMD", "ANG", "AOA", "ARS", "AUD", "AWG", "AZN",
+    "BAM", "BBD", "BDT", "BGN", "BHD", "BIF", "BMD", "BND", "BOB", "BOV",
+    "BRL", "BSD", "BTN", "BWP", "BYN", "BZD", "CAD", "CDF", "CHE", "CHF",
+    "CHW", "CLF", "CLP", "CNY", "COP", "COU", "CRC", "CUC", "CUP", "CVE",
+    "CZK", "DJF", "DKK", "DOP", "DZD", "EGP", "ERN", "ETB", "EUR", "FJD",
+    "FKP", "GBP", "GEL", "GHS", "GIP", "GMD", "GNF", "GTQ", "GYD", "HKD",
+    "HNL", "HTG", "HUF", "IDR", "ILS", "INR", "IQD", "IRR", "ISK", "JMD",
+    "JOD", "JPY", "KES", "KGS", "KHR", "KMF", "KPW", "KRW", "KWD", "KYD",
+    "KZT", "LAK", "LBP", "LKR", "LRD", "LSL", "LYD", "MAD", "MDL", "MGA",
+    "MKD", "MMK", "MNT", "MOP", "MRU", "MUR", "MVR", "MWK", "MXN", "MXV",
+    "MYR", "MZN", "NAD", "NGN", "NIO", "NOK", "NPR", "NZD", "OMR", "PAB",
+    "PEN", "PGK", "PHP", "PKR", "PLN", "PYG", "QAR", "RON", "RSD", "RUB",
+    "RWF", "SAR", "SBD", "SCR", "SDG", "SEK", "SGD", "SHP", "SLE", "SLL",
+    "SOS", "SRD", "SSP", "STN", "SVC", "SYP", "SZL", "THB", "TJS", "TMT",
+    "TND", "TOP", "TRY", "TTD", "TWD", "TZS", "UAH", "UGX", "USD", "USN",
+    "UYI", "UYU", "UYW", "UZS", "VED", "VES", "VND", "VUV", "WST",
+    "XAF", "XAG", "XAU", "XBA", "XBB", "XBC", "XCD", "XDR", "XOF", "XPF",
+    "XPT", "XSU", "XTS", "XUA", "YER", "ZAR", "ZMW", "ZWL",
+}
 PRICE_RE = re.compile(r"^\s*([0-9]+(?:[.,][0-9]+)?)\s+([A-Za-z]{3})\s*$")
 ISO_DATE_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})$"
@@ -121,7 +141,10 @@ def parse_price(value: str) -> Optional[Tuple[Decimal, str]]:
 
 
 def valid_url(value: str) -> bool:
-    parsed = urlparse(value)
+    try:
+        parsed = urlparse(value)
+    except ValueError:
+        return False
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
@@ -172,6 +195,17 @@ def lint_rows(headers: Sequence[str], rows: Sequence[Dict[str, str]]) -> List[Is
             )
 
     if any(issue.code == "missing_required_column" for issue in issues):
+        return issues
+
+    if not rows:
+        add_issue(
+            issues,
+            "error",
+            1,
+            "feed",
+            "empty_feed",
+            "feed must contain at least one product row",
+        )
         return issues
 
     seen_ids: Dict[str, int] = {}
@@ -271,8 +305,15 @@ def lint_rows(headers: Sequence[str], rows: Sequence[Dict[str, str]]) -> List[Is
             )
         else:
             amount, currency = parsed_price
-            if currency != currency.upper() or not re.fullmatch(r"[A-Z]{3}", currency):
-                add_issue(issues, "error", index, "price", "invalid_currency", "currency must be a three-letter uppercase ISO code")
+            if currency not in ISO_4217_CURRENCY_CODES:
+                add_issue(
+                    issues,
+                    "error",
+                    index,
+                    "price",
+                    "invalid_currency",
+                    "currency must be a recognized three-letter ISO code",
+                )
             if amount <= 0:
                 add_issue(issues, "error", index, "price", "non_positive_price", "price must be greater than zero")
 
@@ -402,6 +443,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
 
     rendered = json.dumps(report, indent=2, sort_keys=True) + "\n" if args.format == "json" else render_text(report)
+    if args.output and args.output.resolve() == args.feed.resolve():
+        print("output error: output path must differ from input feed", file=sys.stderr)
+        return 2
     if args.output:
         try:
             args.output.parent.mkdir(parents=True, exist_ok=True)
