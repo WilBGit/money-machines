@@ -3,85 +3,157 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>$49 Feed Linting Interest Test</title>
+  <title>Google Merchant Feed Linter — Interest Test</title>
   <style>
     :root { color-scheme: light; font-family: system-ui, sans-serif; }
-    body { margin: 0; background: #f5f7fb; color: #172033; }
-    main { max-width: 760px; margin: 0 auto; padding: 2rem 1rem 4rem; }
-    section { background: #fff; border: 1px solid #dbe2ee; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
-    h1, h2 { margin-top: 0; }
-    .notice { border-left: 4px solid #8b5cf6; padding: .75rem 1rem; background: #f3efff; }
-    .report { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
-    .metric { background: #f5f7fb; border-radius: 8px; padding: .8rem; }
-    .metric strong { display: block; font-size: 1.4rem; }
-    label { display: block; margin: .8rem 0 .35rem; font-weight: 600; }
-    input, select { font: inherit; padding: .55rem; max-width: 100%; }
-    .choice { font-weight: 400; }
-    button { margin-top: 1rem; padding: .7rem 1rem; border: 0; border-radius: 7px; background: #2457d6; color: #fff; font: inherit; cursor: pointer; }
-    #confirmation { min-height: 1.5rem; margin-top: 1rem; font-weight: 600; }
-    @media (max-width: 560px) { .report { grid-template-columns: 1fr; } }
+    body { max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #17202a; line-height: 1.5; }
+    .card { border: 1px solid #d8dee4; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+    .notice { background: #fff8df; border-color: #e4c76a; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    .choice { font-weight: 400; margin-top: .5rem; }
+    input, select, button { font: inherit; }
+    select { padding: .45rem; margin-top: .35rem; width: 100%; }
+    button { margin-top: 1.25rem; padding: .65rem 1rem; cursor: pointer; }
+    #confirmation { min-height: 1.5em; font-weight: 600; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; padding: 0; list-style: none; }
+    .metrics li { background: #f5f7f9; padding: .65rem; border-radius: 8px; }
+    small { color: #52606d; }
   </style>
 </head>
 <body>
   <main>
-    <header>
-      <p>Interest-only validation test</p>
-      <h1>$49 Feed Linting Interest Test</h1>
-      <p>Catch common Google Merchant Center feed errors before a submission fails.</p>
-    </header>
+    <h1>Google Merchant Feed Linter</h1>
+    <p>Catch common product-feed errors before they cause rejected listings. This page shows a synthetic sample report only.</p>
 
-    <section class="notice" aria-label="test limits">
-      <strong>No payment collected.</strong> This page is a no-cost interest test using a synthetic example. No customer feed is uploaded, and no information is sent or stored.
+    <section class="notice card" aria-label="test limits">
+      <strong>No payment collected.</strong> This is a no-cost interest test. Do not upload a customer feed. With consent, this browser stores only anonymous aggregate counts; it never collects names, email, phone numbers, or other personal details.
     </section>
 
-    <section>
-      <h2>What the report would flag</h2>
-      <p>This sample is fictional and contains no customer data.</p>
-      <div class="report" aria-label="synthetic sample report">
-        <div class="metric"><strong>3</strong>errors</div>
-        <div class="metric"><strong>1</strong>warning</div>
-        <div class="metric"><strong>0</strong>files uploaded</div>
-      </div>
+    <section class="card">
+      <h2>Synthetic sample report</h2>
+      <ul>
+        <li>Invalid or missing product identifiers</li>
+        <li>Unsupported currency or price formatting</li>
+        <li>Malformed product URLs</li>
+      </ul>
+      <p><small>Example data only; it is not an analysis of your store.</small></p>
     </section>
 
-    <section>
-      <h2>Would this solve a real problem for you?</h2>
+    <section class="card">
+      <h2>Anonymous interest check</h2>
       <form id="interest-form">
         <label for="role">Your role</label>
         <select id="role" required>
           <option value="">Choose one</option>
-          <option>Ecommerce operator</option>
-          <option>Agency</option>
+          <option value="Ecommerce operator">Ecommerce operator</option>
+          <option value="Agency">Agency</option>
+          <option value="Other">Other</option>
         </select>
 
-        <label class="choice"><input id="pain" type="checkbox" required> I regularly deal with feed errors or rejected product listings.</label>
+        <label class="choice"><input id="pain" type="checkbox"> I regularly deal with feed errors or rejected product listings.</label>
 
-        <label>Would you pay $49 for this report?</label>
-        <label class="choice"><input type="radio" name="commitment" value="yes" required> I would pay $49</label>
-        <label class="choice"><input type="radio" name="commitment" value="no"> Not at this time</label>
+        <fieldset>
+          <legend>Would you pay $49 for this report?</legend>
+          <label class="choice"><input type="radio" name="willingness" value="yes" required> Yes, I would pay $49</label>
+          <label class="choice"><input type="radio" name="willingness" value="no"> Not at this time</label>
+        </fieldset>
 
-        <button type="submit">Record interest locally</button>
+        <label class="choice"><input id="consent" type="checkbox" required> I consent to storing anonymous aggregate counts in this browser for this interest test.</label>
+        <button type="submit">Record anonymous interest</button>
         <p id="confirmation" role="status" aria-live="polite"></p>
       </form>
     </section>
 
-    <section>
-      <h2>Validation metrics</h2>
-      <p>These counters are defined for the experiment and are not tracked by this page.</p>
-      <ul>
-        <li>Raw visits: 0</li>
-        <li>Qualified visitors: 0</li>
-        <li>Explicit commitments: 0</li>
-        <li>Payments / revenue: $0</li>
+    <section class="card" aria-live="polite">
+      <h2>Local experiment counters</h2>
+      <ul class="metrics">
+        <li>Responses: <strong id="responses">0</strong></li>
+        <li>Qualified respondents: <strong id="qualified">0</strong></li>
+        <li>Explicit $49 yes: <strong id="paidYes">0</strong></li>
+        <li>Payments / revenue: <strong>$0</strong></li>
       </ul>
+      <p><small>Counts are anonymous, aggregate, and local to this browser. They are not a verified visitor tally.</small></p>
+    </section>
+
+    <section class="card">
+      <h2>What happens next</h2>
+      <p>The validation gate is 10 distinct qualified respondents and at least one explicit $49 yes. Expansion requires review; this page does not collect payment or contact respondents.</p>
     </section>
   </main>
+
   <script>
+    const STORAGE_KEY = 'gmc_feed_linter_demand_metrics_v2';
+    const SUBMITTED_KEY = 'gmc_feed_linter_demand_submitted_v2';
+    const emptyMetrics = () => ({ responses: 0, qualified: 0, paidYes: 0 });
+
+    function classifyResponse({ role, pain, willingness }) {
+      const qualified = (role === 'Ecommerce operator' || role === 'Agency') && pain === true;
+      return { qualified, paidYes: qualified && willingness === 'yes' };
+    }
+
+    function readMetrics() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        const metrics = emptyMetrics();
+        for (const key of Object.keys(metrics)) {
+          const value = Number(parsed[key]);
+          metrics[key] = Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+        }
+        return metrics;
+      } catch (error) {
+        return emptyMetrics();
+      }
+    }
+
+    function hasSubmitted() {
+      return localStorage.getItem(SUBMITTED_KEY) === '1';
+    }
+
+    function renderMetrics() {
+      const metrics = readMetrics();
+      document.getElementById('responses').textContent = metrics.responses;
+      document.getElementById('qualified').textContent = metrics.qualified;
+      document.getElementById('paidYes').textContent = metrics.paidYes;
+    }
+
+    function recordResponse(response) {
+      if (!response.consent) return { recorded: false, reason: 'consent_required' };
+      try {
+        if (hasSubmitted()) return { recorded: false, reason: 'already_recorded' };
+        const classification = classifyResponse(response);
+        const metrics = readMetrics();
+        metrics.responses += 1;
+        if (classification.qualified) metrics.qualified += 1;
+        if (classification.paidYes) metrics.paidYes += 1;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(metrics));
+        localStorage.setItem(SUBMITTED_KEY, '1');
+        return { recorded: true, classification };
+      } catch (error) {
+        return { recorded: false, reason: 'storage_unavailable' };
+      }
+    }
+
     document.getElementById('interest-form').addEventListener('submit', function (event) {
       event.preventDefault();
-      document.getElementById('confirmation').textContent =
-        'Interest recorded for this local demo only. Nothing was sent or stored, and no payment was collected.';
+      const willingness = document.querySelector('input[name="willingness"]:checked');
+      const result = recordResponse({
+        role: document.getElementById('role').value,
+        pain: document.getElementById('pain').checked,
+        willingness: willingness ? willingness.value : '',
+        consent: document.getElementById('consent').checked
+      });
+      const messages = {
+        consent_required: 'Please consent to anonymous aggregate counting, or nothing will be recorded.',
+        already_recorded: 'A response is already recorded in this browser; no duplicate was added.',
+        storage_unavailable: 'This browser could not store an anonymous aggregate response.'
+      };
+      document.getElementById('confirmation').textContent = result.recorded
+        ? 'Anonymous aggregate interest recorded locally. No personal details, uploads, payment, or message were sent.'
+        : messages[result.reason];
+      renderMetrics();
     });
+
+    renderMetrics();
   </script>
 </body>
 </html>

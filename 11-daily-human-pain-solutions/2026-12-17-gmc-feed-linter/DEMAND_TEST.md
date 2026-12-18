@@ -1,43 +1,41 @@
-# $49 Feed Linter Demand Test
+# Demand Test Protocol
 
-**Status:** Approved interest-only validation; this is not payment collection.
+This is an interest-only validation test using a synthetic sample report. It collects no payment,
+customer feed, contact detail, or other personal information.
 
-## Purpose
+## Definitions
 
-Test whether ecommerce operators or agencies experience enough Google Merchant Center feed-error pain to value a $49 pre-submission report.
+A **qualified respondent** must:
 
-## Page
+1. identify as an ecommerce operator or agency; and
+2. confirm recurring feed errors or rejected product listings.
 
-- `interest.html` is a no-cost interest page using synthetic examples only.
-- The sample report contains no customer data and no uploaded feeds.
-- The form updates the page locally only; it does not send or store responses.
-- No payment is collected.
+Qualification is independent of willingness to pay.
 
-## Qualified visitor
+Measure **willingness to pay** separately. An explicit `$49 yes` is counted only when a qualified
+respondent selects “Yes, I would pay $49.” A qualified respondent may select no.
 
-Count a visitor as qualified only when they:
+## Consent and recording
 
-1. identify as an ecommerce operator or agency;
-2. confirm that feed errors or rejected listings are a real recurring problem; and
-3. explicitly select **“I would pay $49.”**
+Recording requires explicit **consent**. The page stores only **anonymous aggregate** counters in
+local browser storage. It does not store names, email addresses, phone numbers, free text, feeds,
+IP addresses, or payment details. One browser can record one response to limit duplicate local
+submissions; this does not verify ten distinct people globally, so distinctness requires human
+review of the aggregate evidence.
 
-Raw visits, partial form interactions, and non-buying interest do not count as qualified visitors or commitments.
+## Measurement and stop rule
 
-## Measurement protocol
+Track raw page visits separately from submitted responses, qualified respondents, and explicit
+`$49 yes` responses. The target is 10 distinct qualified respondents and at least one explicit
+`$49 yes`. Do not treat a qualified respondent as a purchase commitment unless they separately
+select the explicit willingness-to-pay option.
 
-Track these metrics separately:
+Proceed only if the target is met and a human reviewer confirms the evidence. Otherwise report the
+observed counts without extrapolation. This test does not collect payment or create an order.
 
-- **Raw visits:** page loads.
-- **Qualified visitors:** visitors meeting all three qualification conditions above.
-- **Explicit commitments:** qualified visitors who select “I would pay $49.”
-- **Payments/revenue:** must remain zero during this interest-only test.
+## Safety limits
 
-No ads, unsolicited outreach, customer uploads, payment collection, self-purchases, transfers, or spending are permitted. Do not expand the offer until the validation gate is met: **10 qualified visitors and at least 1 explicit $49 purchase commitment**.
-
-## Initial metrics
-
-- Raw visits: 0
-- Qualified visitors: 0
-- Explicit commitments: 0
-- Payments: 0
-- Revenue: $0
+- Synthetic examples only; no customer uploads or production feed access.
+- No advertising spend, unsolicited outreach, or automatic messages.
+- No payment collection, self-purchases, transfers, or revenue claims.
+- Metrics are local aggregate counters and remain zero until real, consented respondents submit.

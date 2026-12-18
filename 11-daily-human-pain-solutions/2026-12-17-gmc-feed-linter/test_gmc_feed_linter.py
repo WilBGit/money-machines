@@ -193,5 +193,37 @@ class FeedLinterTests(unittest.TestCase):
             self.assertTrue(alias.samefile(path))
 
 
+class InterestPageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parent
+        cls.page = (root / "interest.html").read_text(encoding="utf-8")
+        cls.protocol = (root / "DEMAND_TEST.md").read_text(encoding="utf-8")
+
+    def test_form_separates_qualification_willingness_and_requires_consent(self):
+        self.assertIn('id="role"', self.page)
+        self.assertIn('id="pain"', self.page)
+        self.assertIn('name="willingness"', self.page)
+        self.assertIn('id="consent"', self.page)
+        self.assertIn("qualified", self.page)
+        self.assertIn("paidYes", self.page)
+        self.assertNotIn('name="email"', self.page)
+        self.assertNotIn('name="phone"', self.page)
+        self.assertNotIn('name="name"', self.page)
+
+    def test_page_records_aggregate_only_and_prevents_duplicate_local_submission(self):
+        for token in ("localStorage", "hasSubmitted", "responses", "qualified", "paidYes"):
+            self.assertIn(token, self.page)
+        self.assertIn("consent_required", self.page)
+        self.assertIn("already_recorded", self.page)
+
+    def test_protocol_defines_separate_qualification_and_willingness(self):
+        self.assertIn("qualified respondent", self.protocol)
+        self.assertIn("willingness to pay", self.protocol)
+        self.assertIn("consent", self.protocol.lower())
+        self.assertIn("anonymous aggregate", self.protocol.lower())
+        self.assertNotIn("every qualified visitor is a commitment", self.protocol.lower())
+
+
 if __name__ == "__main__":
     unittest.main()
