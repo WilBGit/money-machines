@@ -432,6 +432,26 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def output_path_overlaps_input(input_path: Path, output_path: Path) -> bool:
+    try:
+        if output_path.exists() and output_path.samefile(input_path):
+            return True
+    except OSError:
+        pass
+    try:
+        if output_path.resolve(strict=False) == input_path.resolve(strict=False):
+            return True
+    except OSError:
+        pass
+    try:
+        return (
+            output_path.parent.resolve(strict=False) == input_path.parent.resolve(strict=False)
+            and output_path.name.casefold() == input_path.name.casefold()
+        )
+    except OSError:
+        return False
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -442,8 +462,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"input error: {exc}", file=sys.stderr)
         return 2
 
-    rendered = json.dumps(report, indent=2, sort_keys=True) + "\n" if args.format == "json" else render_text(report)
-    if args.output and args.output.resolve() == args.feed.resolve():
+    rendered = (
+        json.dumps(report, indent=2, sort_keys=True) + "\n"
+        if args.format == "json"
+        else render_text(report)
+    )
+    if args.output and output_path_overlaps_input(args.feed, args.output):
         print("output error: output path must differ from input feed", file=sys.stderr)
         return 2
     if args.output:

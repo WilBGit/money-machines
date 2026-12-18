@@ -165,6 +165,33 @@ class FeedLinterTests(unittest.TestCase):
         self.assertEqual(exit_code, 2)
         self.assertEqual(path.read_bytes(), original)
 
+    def test_hard_link_output_cannot_overwrite_input(self):
+        path = write_feed(self.temp_dir.name, "source.csv", [self.base_row])
+        alias = Path(self.temp_dir.name) / "alias.csv"
+        try:
+            os.link(path, alias)
+        except (OSError, NotImplementedError):
+            self.skipTest("hard links unavailable")
+        original = path.read_bytes()
+
+        exit_code = main([str(path), "--output", str(alias), "--format", "json"])
+
+        self.assertEqual(exit_code, 2)
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(alias.read_bytes(), original)
+
+    def test_case_insensitive_output_name_cannot_overwrite_input(self):
+        path = write_feed(self.temp_dir.name, "CaseSensitive.csv", [self.base_row])
+        alias = path.with_name("casesensitive.csv")
+        original = path.read_bytes()
+
+        exit_code = main([str(path), "--output", str(alias), "--format", "json"])
+
+        self.assertEqual(exit_code, 2)
+        self.assertEqual(path.read_bytes(), original)
+        if alias.exists():
+            self.assertTrue(alias.samefile(path))
+
 
 if __name__ == "__main__":
     unittest.main()
