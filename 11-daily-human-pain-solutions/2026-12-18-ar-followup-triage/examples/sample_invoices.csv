@@ -1,0 +1,5 @@
+invoice_id,customer,issue_date,due_date,amount,currency,status,last_reminder_date
+INV-1001,Northwind Design,2026-09-01,2026-10-01,1250.00,USD,open,
+INV-1002,Maple Workshop,2026-11-01,2026-12-18,85.00,USD,partial,2026-12-10
+INV-1003,Redwood Repair,2026-12-01,2026-12-25,40.00,USD,open,
+INV-1004,Bluebird Media,2026-10-01,2026-11-01,200.00,USD,paid,
