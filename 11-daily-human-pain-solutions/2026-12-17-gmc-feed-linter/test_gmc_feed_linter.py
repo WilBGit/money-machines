@@ -211,11 +211,22 @@ class InterestPageTests(unittest.TestCase):
         self.assertNotIn('name="phone"', self.page)
         self.assertNotIn('name="name"', self.page)
 
-    def test_page_records_aggregate_only_and_prevents_duplicate_local_submission(self):
-        for token in ("localStorage", "hasSubmitted", "responses", "qualified", "paidYes"):
+    def test_page_records_shared_anonymous_metrics_and_prevents_duplicate_local_submission(self):
+        for token in (
+            "/api/visit",
+            "/api/response",
+            "/api/metrics",
+            "anonymous_id",
+            "sessionStorage",
+            "synthetic",
+            "responses",
+            "qualified",
+            "paidYes",
+        ):
             self.assertIn(token, self.page)
-        self.assertIn("consent_required", self.page)
-        self.assertIn("already_recorded", self.page)
+        self.assertIn("consent", self.page.lower())
+        self.assertIn("This browser has already submitted", self.page)
+        self.assertNotIn("localStorage", self.page)
 
     def test_protocol_defines_separate_qualification_and_willingness(self):
         self.assertIn("qualified respondent", self.protocol)

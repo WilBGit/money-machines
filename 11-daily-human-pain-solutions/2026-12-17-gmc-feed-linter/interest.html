@@ -3,157 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Google Merchant Feed Linter — Interest Test</title>
-  <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; }
-    body { max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #17202a; line-height: 1.5; }
-    .card { border: 1px solid #d8dee4; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
-    .notice { background: #fff8df; border-color: #e4c76a; }
-    label { display: block; margin-top: 1rem; font-weight: 600; }
-    .choice { font-weight: 400; margin-top: .5rem; }
-    input, select, button { font: inherit; }
-    select { padding: .45rem; margin-top: .35rem; width: 100%; }
-    button { margin-top: 1.25rem; padding: .65rem 1rem; cursor: pointer; }
-    #confirmation { min-height: 1.5em; font-weight: 600; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; padding: 0; list-style: none; }
-    .metrics li { background: #f5f7f9; padding: .65rem; border-radius: 8px; }
-    small { color: #52606d; }
-  </style>
+  <title>Google Merchant Center Feed Linter</title>
+  <style>body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.5}label{display:block;margin:.8rem 0}fieldset{margin:1rem 0;padding:1rem}button{padding:.6rem 1rem}.report{background:#f4f6f8;padding:1rem;border-radius:8px}.status{min-height:1.5em}</style>
 </head>
 <body>
-  <main>
-    <h1>Google Merchant Feed Linter</h1>
-    <p>Catch common product-feed errors before they cause rejected listings. This page shows a synthetic sample report only.</p>
-
-    <section class="notice card" aria-label="test limits">
-      <strong>No payment collected.</strong> This is a no-cost interest test. Do not upload a customer feed. With consent, this browser stores only anonymous aggregate counts; it never collects names, email, phone numbers, or other personal details.
-    </section>
-
-    <section class="card">
-      <h2>Synthetic sample report</h2>
-      <ul>
-        <li>Invalid or missing product identifiers</li>
-        <li>Unsupported currency or price formatting</li>
-        <li>Malformed product URLs</li>
-      </ul>
-      <p><small>Example data only; it is not an analysis of your store.</small></p>
-    </section>
-
-    <section class="card">
-      <h2>Anonymous interest check</h2>
-      <form id="interest-form">
-        <label for="role">Your role</label>
-        <select id="role" required>
-          <option value="">Choose one</option>
-          <option value="Ecommerce operator">Ecommerce operator</option>
-          <option value="Agency">Agency</option>
-          <option value="Other">Other</option>
-        </select>
-
-        <label class="choice"><input id="pain" type="checkbox"> I regularly deal with feed errors or rejected product listings.</label>
-
-        <fieldset>
-          <legend>Would you pay $49 for this report?</legend>
-          <label class="choice"><input type="radio" name="willingness" value="yes" required> Yes, I would pay $49</label>
-          <label class="choice"><input type="radio" name="willingness" value="no"> Not at this time</label>
-        </fieldset>
-
-        <label class="choice"><input id="consent" type="checkbox" required> I consent to storing anonymous aggregate counts in this browser for this interest test.</label>
-        <button type="submit">Record anonymous interest</button>
-        <p id="confirmation" role="status" aria-live="polite"></p>
-      </form>
-    </section>
-
-    <section class="card" aria-live="polite">
-      <h2>Local experiment counters</h2>
-      <ul class="metrics">
-        <li>Responses: <strong id="responses">0</strong></li>
-        <li>Qualified respondents: <strong id="qualified">0</strong></li>
-        <li>Explicit $49 yes: <strong id="paidYes">0</strong></li>
-        <li>Payments / revenue: <strong>$0</strong></li>
-      </ul>
-      <p><small>Counts are anonymous, aggregate, and local to this browser. They are not a verified visitor tally.</small></p>
-    </section>
-
-    <section class="card">
-      <h2>What happens next</h2>
-      <p>The validation gate is 10 distinct qualified respondents and at least one explicit $49 yes. Expansion requires review; this page does not collect payment or contact respondents.</p>
-    </section>
-  </main>
-
+  <h1>Google Merchant Center feed errors cost sales.</h1>
+  <p>See a synthetic example of a $49 feed-linting report, then tell us whether this problem matters to your store or agency.</p>
+  <section class="report">
+    <h2>Synthetic sample report</h2>
+    <ul><li>3 invalid product URLs</li><li>2 missing required descriptions</li><li>1 unsupported currency code</li></ul>
+    <p>No customer data or uploaded feeds are used in this sample.</p>
+  </section>
+  <h2>Anonymous interest check</h2>
+  <form id="interest-form">
+    <label>Which best describes you?
+      <select id="role" required><option value="">Choose one</option><option value="ecommerce">Ecommerce operator</option><option value="agency">Agency</option><option value="other">Other</option></select>
+    </label>
+    <label><input id="pain" type="checkbox"> I regularly deal with Merchant Center feed errors.</label>
+    <fieldset><legend>Would you pay $49 for a feed-linting report?</legend>
+      <label><input id="willingness_yes" name="willingness" type="radio" value="yes" required> Yes</label>
+      <label><input id="willingness_no" name="willingness" type="radio" value="no"> No</label>
+    </fieldset>
+    <label><input id="consent" type="checkbox" required> I consent to this anonymous response being included in aggregate counts. Do not enter personal details.</label>
+    <button type="submit">Submit anonymous response</button>
+    <p class="status" id="status" role="status"></p>
+  </form>
+  <section aria-live="polite"><h2>Shared results</h2><p>Anonymous responses: <strong id="responses">0</strong></p><p>Qualified respondents: <strong id="qualified">0</strong></p><p>Explicit $49 yes: <strong id="paidYes">0</strong></p></section>
   <script>
-    const STORAGE_KEY = 'gmc_feed_linter_demand_metrics_v2';
-    const SUBMITTED_KEY = 'gmc_feed_linter_demand_submitted_v2';
-    const emptyMetrics = () => ({ responses: 0, qualified: 0, paidYes: 0 });
-
-    function classifyResponse({ role, pain, willingness }) {
-      const qualified = (role === 'Ecommerce operator' || role === 'Agency') && pain === true;
-      return { qualified, paidYes: qualified && willingness === 'yes' };
+    const ANONYMOUS_ID_KEY = 'gmc_feed_linter_anonymous_id_v1';
+    const SUBMITTED_KEY = 'gmc_feed_linter_submitted_v1';
+    function anonymousId() {
+      let id = sessionStorage.getItem(ANONYMOUS_ID_KEY);
+      if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`); sessionStorage.setItem(ANONYMOUS_ID_KEY, id); }
+      return id;
     }
-
-    function readMetrics() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        const metrics = emptyMetrics();
-        for (const key of Object.keys(metrics)) {
-          const value = Number(parsed[key]);
-          metrics[key] = Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
-        }
-        return metrics;
-      } catch (error) {
-        return emptyMetrics();
-      }
+    function render(metrics) {
+      document.getElementById('responses').textContent = metrics.responses ?? 0;
+      document.getElementById('qualified').textContent = metrics.qualified ?? 0;
+      document.getElementById('paidYes').textContent = metrics.paidYes ?? 0;
     }
-
-    function hasSubmitted() {
-      return localStorage.getItem(SUBMITTED_KEY) === '1';
+    async function refreshMetrics() {
+      try { const response = await fetch('/api/metrics', {cache:'no-store'}); render(await response.json()); } catch (_) { /* keep zero state */ }
     }
-
-    function renderMetrics() {
-      const metrics = readMetrics();
-      document.getElementById('responses').textContent = metrics.responses;
-      document.getElementById('qualified').textContent = metrics.qualified;
-      document.getElementById('paidYes').textContent = metrics.paidYes;
+    async function post(path, payload) {
+      const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+      if (!response.ok) throw new Error('request failed');
+      return response.json();
     }
-
-    function recordResponse(response) {
-      if (!response.consent) return { recorded: false, reason: 'consent_required' };
-      try {
-        if (hasSubmitted()) return { recorded: false, reason: 'already_recorded' };
-        const classification = classifyResponse(response);
-        const metrics = readMetrics();
-        metrics.responses += 1;
-        if (classification.qualified) metrics.qualified += 1;
-        if (classification.paidYes) metrics.paidYes += 1;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(metrics));
-        localStorage.setItem(SUBMITTED_KEY, '1');
-        return { recorded: true, classification };
-      } catch (error) {
-        return { recorded: false, reason: 'storage_unavailable' };
-      }
-    }
-
-    document.getElementById('interest-form').addEventListener('submit', function (event) {
+    document.getElementById('interest-form').addEventListener('submit', async (event) => {
       event.preventDefault();
-      const willingness = document.querySelector('input[name="willingness"]:checked');
-      const result = recordResponse({
-        role: document.getElementById('role').value,
-        pain: document.getElementById('pain').checked,
-        willingness: willingness ? willingness.value : '',
-        consent: document.getElementById('consent').checked
-      });
-      const messages = {
-        consent_required: 'Please consent to anonymous aggregate counting, or nothing will be recorded.',
-        already_recorded: 'A response is already recorded in this browser; no duplicate was added.',
-        storage_unavailable: 'This browser could not store an anonymous aggregate response.'
-      };
-      document.getElementById('confirmation').textContent = result.recorded
-        ? 'Anonymous aggregate interest recorded locally. No personal details, uploads, payment, or message were sent.'
-        : messages[result.reason];
-      renderMetrics();
+      const status = document.getElementById('status');
+      const consent = document.getElementById('consent').checked;
+      if (!consent) { status.textContent = 'Please provide anonymous-count consent.'; return; }
+      if (sessionStorage.getItem(SUBMITTED_KEY)) { status.textContent = 'This browser has already submitted an anonymous response.'; return; }
+      const payload = {consent:true, anonymous_id:anonymousId(), role:document.getElementById('role').value, pain:document.getElementById('pain').checked, willingness:document.querySelector('input[name="willingness"]:checked')?.value, synthetic:false};
+      try {
+        await post('/api/visit', {consent:true, anonymous_id:payload.anonymous_id, synthetic:false});
+        const result = await post('/api/response', payload);
+        sessionStorage.setItem(SUBMITTED_KEY, '1');
+        status.textContent = result.counted ? 'Thanks. Your anonymous response was counted.' : 'Thanks. Your response was received.';
+        await refreshMetrics();
+      } catch (_) { status.textContent = 'Unable to record the response right now; please try again.'; }
     });
-
-    renderMetrics();
+    refreshMetrics();
   </script>
 </body>
 </html>
