@@ -28,10 +28,12 @@
     <button type="submit">Submit anonymous response</button>
     <p class="status" id="status" role="status"></p>
   </form>
-  <section aria-live="polite"><h2>Shared results</h2><p>Raw visits: <strong id="visits">0</strong></p><p>Anonymous responses: <strong id="responses">0</strong></p><p>Qualified respondents: <strong id="qualified">0</strong></p><p>Explicit $49 yes: <strong id="paidYes">0</strong></p></section>
+  <section aria-live="polite"><h2>Shared results</h2><p>Consented visits: <strong id="visits">0</strong></p><p>Anonymous responses: <strong id="responses">0</strong></p><p>Qualified respondents: <strong id="qualified">0</strong></p><p>Explicit $49 yes: <strong id="paidYes">0</strong></p></section>
   <script>
     const ANONYMOUS_ID_KEY = 'gmc_feed_linter_anonymous_id_v1';
     const SUBMITTED_KEY = 'gmc_feed_linter_submitted_v1';
+    const VISIT_RECORDED_KEY = 'gmc_feed_linter_visit_recorded_v1';
+    const consentCheckbox = document.getElementById('consent');
     function anonymousId() {
       let id = localStorage.getItem(ANONYMOUS_ID_KEY);
       if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`); localStorage.setItem(ANONYMOUS_ID_KEY, id); }
@@ -44,12 +46,18 @@
       document.getElementById('paidYes').textContent = metrics.paidYes ?? 0;
     }
     async function recordVisit() {
+      if (!consentCheckbox.checked) return;
+      if (localStorage.getItem(VISIT_RECORDED_KEY)) return;
       try {
-        await post('/api/visit', {
-          consent: true,
+        const result = await post('/api/visit', {
+          consent: consentCheckbox.checked,
           anonymous_id: anonymousId(),
           synthetic: false,
         });
+        if (result.recorded || result.reason === 'duplicate_visitor') {
+          localStorage.setItem(VISIT_RECORDED_KEY, '1');
+        }
+        await refreshMetrics();
       } catch (_) {
         // Metrics are best effort; the interest form remains usable.
       }
@@ -69,7 +77,7 @@
       const consent = document.getElementById('consent').checked;
       if (!consent) { status.textContent = 'Please provide anonymous-count consent.'; return; }
       if (localStorage.getItem(SUBMITTED_KEY)) { status.textContent = 'This browser has already submitted an anonymous response.'; return; }
-      const payload = {consent:true, anonymous_id:anonymousId(), role:document.getElementById('role').value, pain:document.getElementById('pain').checked, willingness:document.querySelector('input[name="willingness"]:checked')?.value, synthetic:false};
+      const payload = {consent, anonymous_id:anonymousId(), role:document.getElementById('role').value, pain:document.getElementById('pain').checked, willingness:document.querySelector('input[name="willingness"]:checked')?.value, synthetic:false};
       try {
         const result = await post('/api/response', payload);
         localStorage.setItem(SUBMITTED_KEY, '1');
@@ -77,7 +85,9 @@
         await refreshMetrics();
       } catch (_) { status.textContent = 'Unable to record the response right now; please try again.'; }
     });
-    recordVisit();
+    consentCheckbox.addEventListener('change', () => {
+      if (consentCheckbox.checked) recordVisit();
+    });
     refreshMetrics();
   </script>
 </body>

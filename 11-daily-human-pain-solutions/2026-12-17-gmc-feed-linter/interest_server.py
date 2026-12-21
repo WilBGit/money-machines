@@ -76,17 +76,19 @@ class MetricsStore:
             self._write(data)
             return {"recorded": True}
 
-    def record_response(self, *, consent: Any, anonymous_id: str, role: str,
+    def record_response(self, *, consent: Any, anonymous_id: Any, role: Any,
                         pain: bool, willingness: str, synthetic: bool = False) -> dict[str, Any]:
         if not self._has_explicit_consent(consent):
             return {"recorded": False, "reason": "consent_required"}
         if synthetic:
             return {"recorded": False, "reason": "synthetic_excluded"}
+        if type(pain) is not bool:
+            return {"recorded": False, "reason": "pain_boolean_required"}
         if not isinstance(anonymous_id, str) or not anonymous_id.strip():
             return {"recorded": False, "reason": "anonymous_id_required"}
         respondent_id = self._hash_id(anonymous_id)
         normalized_role = str(role).strip().lower()
-        qualified = bool(pain) and normalized_role in {"ecommerce", "ecommerce operator", "agency"}
+        qualified = pain and normalized_role in {"ecommerce", "ecommerce operator", "agency"}
         paid_yes = qualified and str(willingness).strip().lower() == "yes"
         with self._lock:
             data = self._read()
@@ -146,11 +148,15 @@ class InterestHandler(BaseHTTPRequestHandler):
                     synthetic=bool(payload.get("synthetic", False)),
                 )
             else:
+                raw_pain = payload.get("pain")
+                if type(raw_pain) is not bool:
+                    self._json(400, {"recorded": False, "reason": "pain_boolean_required"})
+                    return
                 result = self.store.record_response(
                     consent=consent,
-                    anonymous_id=payload.get("anonymous_id", ""),
-                    role=payload.get("role", ""),
-                    pain=bool(payload.get("pain", False)),
+                    anonymous_id=payload.get("anonymous_id"),
+                    role=payload.get("role"),
+                    pain=raw_pain,
                     willingness=payload.get("willingness", ""),
                     synthetic=bool(payload.get("synthetic", False)),
                 )
