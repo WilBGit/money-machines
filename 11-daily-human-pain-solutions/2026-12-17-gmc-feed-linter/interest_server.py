@@ -50,13 +50,17 @@ class MetricsStore:
     def _hash_id(anonymous_id: str) -> str:
         return hashlib.sha256(anonymous_id.encode("utf-8")).hexdigest()
 
+    @staticmethod
+    def _has_explicit_consent(consent: Any) -> bool:
+        return type(consent) is bool and consent is True
+
     def snapshot(self) -> dict[str, int]:
         with self._lock:
             data = self._read()
             return {key: int(data[key]) for key in ("visits", "responses", "qualified", "paidYes")}
 
-    def record_visit(self, *, consent: bool, anonymous_id: str, synthetic: bool = False) -> dict[str, Any]:
-        if not consent:
+    def record_visit(self, *, consent: Any, anonymous_id: str, synthetic: bool = False) -> dict[str, Any]:
+        if not self._has_explicit_consent(consent):
             return {"recorded": False, "reason": "consent_required"}
         if synthetic:
             return {"recorded": False, "reason": "synthetic_excluded"}
@@ -72,9 +76,9 @@ class MetricsStore:
             self._write(data)
             return {"recorded": True}
 
-    def record_response(self, *, consent: bool, anonymous_id: str, role: str,
+    def record_response(self, *, consent: Any, anonymous_id: str, role: str,
                         pain: bool, willingness: str, synthetic: bool = False) -> dict[str, Any]:
-        if not consent:
+        if not self._has_explicit_consent(consent):
             return {"recorded": False, "reason": "consent_required"}
         if synthetic:
             return {"recorded": False, "reason": "synthetic_excluded"}
@@ -131,15 +135,19 @@ class InterestHandler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             payload = json.loads(self.rfile.read(length))
+            consent = payload.get("consent")
+            if not MetricsStore._has_explicit_consent(consent):
+                self._json(400, {"recorded": False, "reason": "consent_required"})
+                return
             if self.path == "/api/visit":
                 result = self.store.record_visit(
-                    consent=bool(payload.get("consent")),
+                    consent=consent,
                     anonymous_id=payload.get("anonymous_id", ""),
                     synthetic=bool(payload.get("synthetic", False)),
                 )
             else:
                 result = self.store.record_response(
-                    consent=bool(payload.get("consent")),
+                    consent=consent,
                     anonymous_id=payload.get("anonymous_id", ""),
                     role=payload.get("role", ""),
                     pain=bool(payload.get("pain", False)),

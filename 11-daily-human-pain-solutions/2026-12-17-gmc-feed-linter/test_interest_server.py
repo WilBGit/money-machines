@@ -49,6 +49,47 @@ class SharedMetricsTests(unittest.TestCase):
             {"visits": 0, "responses": 2, "qualified": 2, "paidYes": 1},
         )
 
+    def test_only_boolean_true_consent_is_accepted(self):
+        false_visit = self.store.record_visit(consent="false", anonymous_id="browser-a")
+        false_response = self.store.record_response(
+            consent="false",
+            anonymous_id="browser-a",
+            role="ecommerce",
+            pain=True,
+            willingness="yes",
+        )
+
+        self.assertEqual(false_visit["reason"], "consent_required")
+        self.assertEqual(false_response["reason"], "consent_required")
+        self.assertEqual(
+            self.store.snapshot(),
+            {"visits": 0, "responses": 0, "qualified": 0, "paidYes": 0},
+        )
+
+    def test_visits_are_shared_and_deduplicated(self):
+        first = self.store.record_visit(consent=True, anonymous_id="browser-a")
+        duplicate = self.store.record_visit(consent=True, anonymous_id="browser-a")
+        second = self.store.record_visit(consent=True, anonymous_id="browser-b")
+
+        self.assertTrue(first["recorded"])
+        self.assertEqual(duplicate["reason"], "duplicate_visitor")
+        self.assertTrue(second["recorded"])
+        self.assertEqual(
+            self.store.snapshot(),
+            {"visits": 2, "responses": 0, "qualified": 0, "paidYes": 0},
+        )
+
+    def test_interest_page_records_load_visits_and_uses_local_storage(self):
+        page = Path(__file__).with_name("interest.html").read_text(encoding="utf-8")
+
+        self.assertIn("localStorage", page)
+        self.assertNotIn("sessionStorage", page)
+        self.assertIn("recordVisit", page)
+        self.assertIn("recordVisit();", page)
+        self.assertIn("/api/visit", page)
+        self.assertEqual(page.count("post('/api/visit'"), 1)
+        self.assertIn('id="visits"', page)
+
     def test_consent_required_and_duplicate_is_not_counted(self):
         no_consent = self.store.record_response(
             consent=False,

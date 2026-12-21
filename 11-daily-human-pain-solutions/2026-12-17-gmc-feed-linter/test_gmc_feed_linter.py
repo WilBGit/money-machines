@@ -217,7 +217,7 @@ class InterestPageTests(unittest.TestCase):
             "/api/response",
             "/api/metrics",
             "anonymous_id",
-            "sessionStorage",
+            "localStorage",
             "synthetic",
             "responses",
             "qualified",
@@ -226,7 +226,7 @@ class InterestPageTests(unittest.TestCase):
             self.assertIn(token, self.page)
         self.assertIn("consent", self.page.lower())
         self.assertIn("This browser has already submitted", self.page)
-        self.assertNotIn("localStorage", self.page)
+        self.assertIn("recordVisit();", self.page)
 
     def test_protocol_defines_separate_qualification_and_willingness(self):
         self.assertIn("qualified respondent", self.protocol)
