@@ -7,13 +7,25 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from interest_server import InterestHandler, MetricsStore
+from interest_server import InterestHandler, MetricsStore, MetricsUnavailable
+
+
+def seed_metrics(path):
+    path.write_text(json.dumps({
+        "visits": 0,
+        "responses": 0,
+        "qualified": 0,
+        "paidYes": 0,
+        "visitor_ids": [],
+        "respondent_ids": [],
+    }), encoding="utf-8")
 
 
 class SharedMetricsTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.metrics_path = Path(self.temp_dir.name) / "metrics.json"
+        seed_metrics(self.metrics_path)
         self.store = MetricsStore(self.metrics_path)
 
     def tearDown(self):
@@ -97,6 +109,23 @@ class SharedMetricsTests(unittest.TestCase):
             {"visits": 2, "responses": 0, "qualified": 0, "paidYes": 0},
         )
 
+    def test_missing_metrics_storage_raises_unavailable(self):
+        self.metrics_path.unlink()
+        with self.assertRaises(MetricsUnavailable):
+            self.store.snapshot()
+
+    def test_inconsistent_metrics_storage_raises_unavailable(self):
+        self.metrics_path.write_text(json.dumps({
+            "visits": 0,
+            "responses": 0,
+            "qualified": 10,
+            "paidYes": 0,
+            "visitor_ids": [],
+            "respondent_ids": [],
+        }), encoding="utf-8")
+        with self.assertRaises(MetricsUnavailable):
+            self.store.snapshot()
+
     def test_interest_page_records_load_visits_and_uses_local_storage(self):
         page = Path(__file__).with_name("interest.html").read_text(encoding="utf-8")
 
@@ -111,6 +140,9 @@ class SharedMetricsTests(unittest.TestCase):
         self.assertIn("if (!consentCheckbox.checked) return;", page)
         self.assertIn("consentCheckbox.addEventListener('change'", page)
         self.assertNotIn("\n    recordVisit();\n    refreshMetrics();", page)
+        self.assertIn("renderUnavailable", page)
+        self.assertIn("if (!response.ok)", page)
+        self.assertIn("Unavailable", page)
 
     def test_consent_required_and_duplicate_is_not_counted(self):
         no_consent = self.store.record_response(
@@ -148,6 +180,7 @@ class HttpInterestTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.metrics_path = Path(self.temp_dir.name) / "metrics.json"
+        seed_metrics(self.metrics_path)
         self.previous_store = getattr(InterestHandler, "store", None)
         self.previous_page = getattr(InterestHandler, "page_path", None)
         InterestHandler.store = MetricsStore(self.metrics_path)
@@ -170,6 +203,13 @@ class HttpInterestTests(unittest.TestCase):
         else:
             InterestHandler.page_path = self.previous_page
         self.temp_dir.cleanup()
+
+    def get_json(self, path):
+        try:
+            with urlopen(self.base_url + path) as response:
+                return response.status, json.loads(response.read())
+        except HTTPError as error:
+            return error.code, json.loads(error.read())
 
     def post_json(self, path, payload):
         request = Request(
@@ -217,6 +257,38 @@ class HttpInterestTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(payload["reason"], "consent_required")
         self.assertEqual(InterestHandler.store.snapshot()["visits"], 0)
+
+    def test_http_metrics_returns_503_when_storage_missing(self):
+        self.metrics_path.unlink()
+        status, payload = self.get_json("/api/metrics")
+        self.assertEqual(status, 503)
+        self.assertEqual(payload, {"error": "metrics_unavailable"})
+
+    def test_http_metrics_returns_503_when_storage_inconsistent(self):
+        self.metrics_path.write_text(json.dumps({
+            "visits": 0,
+            "responses": 0,
+            "qualified": 10,
+            "paidYes": 0,
+            "visitor_ids": [],
+            "respondent_ids": [],
+        }), encoding="utf-8")
+        status, payload = self.get_json("/api/metrics")
+        self.assertEqual(status, 503)
+        self.assertEqual(payload, {"error": "metrics_unavailable"})
+
+    def test_http_post_returns_503_when_storage_missing(self):
+        self.metrics_path.unlink()
+        status, payload = self.post_json("/api/response", {
+            "anonymous_id": "browser-a",
+            "role": "ecommerce",
+            "pain": True,
+            "willingness": "yes",
+            "consent": True,
+            "synthetic": False,
+        })
+        self.assertEqual(status, 503)
+        self.assertEqual(payload["reason"], "metrics_unavailable")
 
 
 if __name__ == "__main__":

@@ -13,13 +13,15 @@ from pathlib import Path
 from typing import Any
 
 
+class MetricsUnavailable(RuntimeError):
+    """Raised when the shared metrics store cannot be trusted or reached."""
+
+
 class MetricsStore:
     def __init__(self, path: str | os.PathLike[str]):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
-        if not self.path.exists():
-            self._write(self._empty())
 
     @staticmethod
     def _empty() -> dict[str, Any]:
@@ -29,22 +31,46 @@ class MetricsStore:
     def _read(self) -> dict[str, Any]:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (FileNotFoundError, json.JSONDecodeError):
-            data = self._empty()
-        base = self._empty()
-        base.update(data)
-        return base
+        except (OSError, json.JSONDecodeError, UnicodeError) as exc:
+            raise MetricsUnavailable("metrics storage unavailable") from exc
+        if not isinstance(data, dict):
+            raise MetricsUnavailable("metrics storage is invalid")
+        required = ("visits", "responses", "qualified", "paidYes", "visitor_ids", "respondent_ids")
+        if any(key not in data for key in required):
+            raise MetricsUnavailable("metrics storage is invalid")
+        for key in ("visits", "responses", "qualified", "paidYes"):
+            if type(data[key]) is not int or data[key] < 0:
+                raise MetricsUnavailable("metrics storage is invalid")
+        for key in ("visitor_ids", "respondent_ids"):
+            if not isinstance(data[key], list) or any(not isinstance(value, str) for value in data[key]):
+                raise MetricsUnavailable("metrics storage is invalid")
+        visitor_ids = data["visitor_ids"]
+        respondent_ids = data["respondent_ids"]
+        if len(set(visitor_ids)) != len(visitor_ids) or len(set(respondent_ids)) != len(respondent_ids):
+            raise MetricsUnavailable("metrics storage is invalid")
+        if data["visits"] != len(visitor_ids) or data["responses"] != len(respondent_ids):
+            raise MetricsUnavailable("metrics storage is invalid")
+        if data["qualified"] > data["responses"] or data["paidYes"] > data["qualified"]:
+            raise MetricsUnavailable("metrics storage is invalid")
+        return data
 
     def _write(self, data: dict[str, Any]) -> None:
-        fd, name = tempfile.mkstemp(prefix=self.path.name + ".", dir=self.path.parent)
+        temp_name = None
         try:
+            fd, temp_name = tempfile.mkstemp(prefix=self.path.name + ".", dir=self.path.parent)
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 json.dump(data, handle, sort_keys=True)
                 handle.write("\n")
-            os.replace(name, self.path)
+            os.replace(temp_name, self.path)
+            temp_name = None
+        except OSError as exc:
+            raise MetricsUnavailable("metrics storage unavailable") from exc
         finally:
-            if os.path.exists(name):
-                os.unlink(name)
+            if temp_name is not None and os.path.exists(temp_name):
+                try:
+                    os.unlink(temp_name)
+                except OSError:
+                    pass
 
     @staticmethod
     def _hash_id(anonymous_id: str) -> str:
@@ -118,7 +144,12 @@ class InterestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/api/metrics":
-            self._json(200, self.store.snapshot())
+            try:
+                metrics = self.store.snapshot()
+            except MetricsUnavailable:
+                self._json(503, {"error": "metrics_unavailable"})
+            else:
+                self._json(200, metrics)
             return
         if self.path in {"/", "/interest.html"}:
             body = self.page_path.read_bytes()
@@ -161,6 +192,8 @@ class InterestHandler(BaseHTTPRequestHandler):
                     synthetic=bool(payload.get("synthetic", False)),
                 )
             self._json(200, result)
+        except MetricsUnavailable:
+            self._json(503, {"recorded": False, "reason": "metrics_unavailable"})
         except (ValueError, TypeError, json.JSONDecodeError):
             self._json(400, {"recorded": False, "reason": "invalid_request"})
 

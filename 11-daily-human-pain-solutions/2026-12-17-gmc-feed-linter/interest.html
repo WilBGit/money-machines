@@ -28,7 +28,7 @@
     <button type="submit">Submit anonymous response</button>
     <p class="status" id="status" role="status"></p>
   </form>
-  <section aria-live="polite"><h2>Shared results</h2><p>Consented visits: <strong id="visits">0</strong></p><p>Anonymous responses: <strong id="responses">0</strong></p><p>Qualified respondents: <strong id="qualified">0</strong></p><p>Explicit $49 yes: <strong id="paidYes">0</strong></p></section>
+  <section aria-live="polite"><h2>Shared results</h2><p>Consented visits: <strong id="visits">Unavailable</strong></p><p>Anonymous responses: <strong id="responses">Unavailable</strong></p><p>Qualified respondents: <strong id="qualified">Unavailable</strong></p><p>Explicit $49 yes: <strong id="paidYes">Unavailable</strong></p></section>
   <script>
     const ANONYMOUS_ID_KEY = 'gmc_feed_linter_anonymous_id_v1';
     const SUBMITTED_KEY = 'gmc_feed_linter_submitted_v1';
@@ -40,10 +40,17 @@
       return id;
     }
     function render(metrics) {
-      document.getElementById('visits').textContent = metrics.visits ?? 0;
-      document.getElementById('responses').textContent = metrics.responses ?? 0;
-      document.getElementById('qualified').textContent = metrics.qualified ?? 0;
-      document.getElementById('paidYes').textContent = metrics.paidYes ?? 0;
+      const keys = ['visits', 'responses', 'qualified', 'paidYes'];
+      const valid = keys.every((key) => Number.isInteger(metrics?.[key]) && metrics[key] >= 0);
+      keys.forEach((key) => {
+        document.getElementById(key).textContent = valid ? metrics[key] : 'Unavailable';
+      });
+    }
+
+    function renderUnavailable() {
+      ['visits', 'responses', 'qualified', 'paidYes'].forEach((id) => {
+        document.getElementById(id).textContent = 'Unavailable';
+      });
     }
     async function recordVisit() {
       if (!consentCheckbox.checked) return;
@@ -64,7 +71,13 @@
     }
 
     async function refreshMetrics() {
-      try { const response = await fetch('/api/metrics', {cache:'no-store'}); render(await response.json()); } catch (_) { /* keep zero state */ }
+      try {
+        const response = await fetch('/api/metrics', {cache:'no-store'});
+        if (!response.ok) throw new Error('metrics unavailable');
+        render(await response.json());
+      } catch (_) {
+        renderUnavailable();
+      }
     }
     async function post(path, payload) {
       const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
